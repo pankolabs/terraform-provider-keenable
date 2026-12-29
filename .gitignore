@@ -1,0 +1,22 @@
+# Compiled binaries
+terraform-provider-keenable
+terraform-provider-keenable_*
+dist/
+
+# Terraform / OpenTofu local artifacts
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Coverage & temp files
+coverage.out
+*.test
