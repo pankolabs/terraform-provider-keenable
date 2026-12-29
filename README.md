@@ -57,14 +57,20 @@ provider_installation {
 }
 ```
 
-Run tests, linting, and doc generation:
+Run tests, linting, doc generation, and spec sync:
 
 ```bash
 make test        # Unit tests + Plugin Testing acceptance suite against local mock API
 make lint        # golangci-lint v2
 make generate    # Regenerate docs/ via tfplugindocs
 make docs-check  # Fail if docs/ has uncommitted drift
+make sync-spec   # Refresh specs/openapi.json baseline from docs.keenable.ai
 ```
+
+## Keeping Up to Date
+
+- **Dependabot (`.github/dependabot.yml`)**: Checks weekly for new `github.com/keenableai/keenable-sdk/go` releases (separate PR), grouped HashiCorp framework bumps, and GitHub Actions updates.
+- **OpenAPI drift check (`.github/workflows/openapi-drift.yml`)**: Runs weekly (and on manual dispatch) using `oasdiff` against `specs/openapi.json`, ignoring description-only edits and deprecated v1 paths. When a structural API change lands, it opens or updates a single `openapi-drift` issue assigned to `@s04` with the changelog.
 
 ## Releasing
 

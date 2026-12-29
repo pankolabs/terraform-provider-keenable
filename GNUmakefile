@@ -1,6 +1,6 @@
 default: build
 
-.PHONY: build install test testacc lint fmt generate docs-check
+.PHONY: build install test testacc lint fmt generate docs-check sync-spec
 
 build:
 	go build -v .
@@ -25,3 +25,6 @@ generate:
 
 docs-check: generate
 	git diff --exit-code docs/
+
+sync-spec:
+	curl -fsSL https://docs.keenable.ai/api-reference/openapi.json | jq -S . > specs/openapi.json

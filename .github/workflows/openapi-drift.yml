@@ -1,0 +1,118 @@
+name: OpenAPI Drift Check
+
+on:
+  schedule:
+    # Mondays at 08:00 UTC
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check-openapi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Fetch latest Keenable OpenAPI spec
+        run: |
+          curl -fsSL https://docs.keenable.ai/api-reference/openapi.json | jq -S . > /tmp/latest-openapi.json
+          BASE_VER=$(jq -r '.info.version // "unknown"' specs/openapi.json)
+          NEW_VER=$(jq -r '.info.version // "unknown"' /tmp/latest-openapi.json)
+          echo "base_version=${BASE_VER}" >> "$GITHUB_OUTPUT"
+          echo "new_version=${NEW_VER}" >> "$GITHUB_OUTPUT"
+        id: versions
+
+      - name: Diff OpenAPI spec structurally with oasdiff
+        id: diff
+        run: |
+          set +e
+          go run github.com/oasdiff/oasdiff@v1.46.0 changelog \
+            specs/openapi.json /tmp/latest-openapi.json \
+            --format markdown \
+            --flatten-allof \
+            --unmatch-path '^/v1/(monitors(/|$)|time_machine(/|$)|x402/)' \
+            --fail-on INFO > /tmp/openapi-changelog.md
+          EXIT_CODE=$?
+          set -e
+
+          if [ "$EXIT_CODE" -eq 0 ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No structural OpenAPI changes detected."
+            exit 0
+          elif [ "$EXIT_CODE" -eq 1 ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            DIFF_HASH=$(sha256sum /tmp/openapi-changelog.md | awk '{print $1}')
+            echo "diff_hash=${DIFF_HASH}" >> "$GITHUB_OUTPUT"
+            cat /tmp/openapi-changelog.md
+          else
+            echo "oasdiff failed with unexpected exit code ${EXIT_CODE}" >&2
+            cat /tmp/openapi-changelog.md >&2
+            exit "$EXIT_CODE"
+          fi
+
+      - name: Open or update tracking issue for @s04
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE_VERSION: ${{ steps.versions.outputs.base_version }}
+          NEW_VERSION: ${{ steps.versions.outputs.new_version }}
+          DIFF_HASH: ${{ steps.diff.outputs.diff_hash }}
+          OWNER_HANDLE: s04
+        run: |
+          # Ensure label exists.
+          gh label create openapi-drift \
+            --description "Upstream Keenable OpenAPI structural change detected" \
+            --color "0e8a16" \
+            --force >/dev/null
+
+          MARKER="<!-- openapi-diff-sha:${DIFF_HASH} -->"
+          TITLE="Keenable API schema changed (${BASE_VERSION} -> ${NEW_VERSION})"
+
+          {
+            echo "@${OWNER_HANDLE} Upstream Keenable OpenAPI structural changes were detected against \`specs/openapi.json\`."
+            echo ""
+            echo "- Baseline spec version: \`${BASE_VERSION}\`"
+            echo "- Latest spec version: \`${NEW_VERSION}\`"
+            echo "- Spec source: https://docs.keenable.ai/api-reference/openapi.json"
+            echo ""
+            echo "### Update checklist"
+            echo "- [ ] Review changes below and update resources/data sources if needed"
+            echo "- [ ] Run \`make sync-spec\` to refresh \`specs/openapi.json\`"
+            echo "- [ ] Run \`make generate && make test && make lint\`"
+            echo ""
+            echo "<details>"
+            echo "<summary>oasdiff structural changelog</summary>"
+            echo ""
+            cat /tmp/openapi-changelog.md
+            echo ""
+            echo "</details>"
+            echo ""
+            echo "${MARKER}"
+          } > /tmp/issue-body.md
+
+          EXISTING=$(gh issue list --state open --label openapi-drift --json number,body --limit 1)
+          ISSUE_NUM=$(echo "$EXISTING" | jq -r '.[0].number // empty')
+
+          if [ -z "$ISSUE_NUM" ]; then
+            gh issue create \
+              --title "$TITLE" \
+              --label openapi-drift \
+              --assignee "$OWNER_HANDLE" \
+              --body-file /tmp/issue-body.md
+          else
+            PREV_BODY=$(echo "$EXISTING" | jq -r '.[0].body // ""')
+            if echo "$PREV_BODY" | grep -qF "$MARKER"; then
+              echo "Issue #${ISSUE_NUM} already reflects diff ${DIFF_HASH}; skipping update."
+            else
+              gh issue edit "$ISSUE_NUM" --title "$TITLE" --body-file /tmp/issue-body.md
+              gh issue comment "$ISSUE_NUM" --body "@${OWNER_HANDLE} Additional upstream OpenAPI changes detected (now at \`${NEW_VERSION}\`). Issue body updated."
+            fi
+          fi
