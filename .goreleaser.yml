@@ -1,4 +1,4 @@
-# GoReleaser v2 configuration for Terraform and OpenTofu Registry publishing.
+# GoReleaser v2 configuration for OpenTofu Registry publishing.
 version: 2
 
 before:
@@ -46,18 +46,8 @@ checksum:
   name_template: '{{ .ProjectName }}_{{ .Version }}_SHA256SUMS'
   algorithm: sha256
 
-signs:
-  - artifacts: checksum
-    args:
-      - "--batch"
-      - "--local-user"
-      - "{{ .Env.GPG_FINGERPRINT }}"
-      - "--output"
-      - "${signature}"
-      - "--detach-sign"
-      - "${artifact}"
-
 release:
+  draft: true
   extra_files:
     - glob: 'terraform-registry-manifest.json'
       name_template: '{{ .ProjectName }}_{{ .Version }}_manifest.json'

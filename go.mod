@@ -1,4 +1,4 @@
-module github.com/s04/terraform-provider-keenable
+module github.com/pankolabs/terraform-provider-keenable
 
 go 1.27.4
 

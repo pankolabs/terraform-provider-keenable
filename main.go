@@ -10,7 +10,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 
-	"github.com/s04/terraform-provider-keenable/internal/provider"
+	"github.com/pankolabs/terraform-provider-keenable/internal/provider"
 )
 
 //go:generate go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@v0.25.0 generate --provider-name keenable
@@ -24,7 +24,7 @@ func main() {
 	flag.Parse()
 
 	opts := providerserver.ServeOpts{
-		Address: "registry.terraform.io/s04/keenable",
+		Address: "registry.opentofu.org/pankolabs/keenable",
 		Debug:   debug,
 	}
 

@@ -17,7 +17,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
-	"github.com/s04/terraform-provider-keenable/internal/client"
+	"github.com/pankolabs/terraform-provider-keenable/internal/client"
 )
 
 var _ provider.Provider = &KeenableProvider{}

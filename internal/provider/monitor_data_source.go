@@ -13,7 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	keenable "github.com/keenableai/keenable-sdk/go"
 
-	"github.com/s04/terraform-provider-keenable/internal/client"
+	"github.com/pankolabs/terraform-provider-keenable/internal/client"
 )
 
 var (

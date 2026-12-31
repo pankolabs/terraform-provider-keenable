@@ -15,7 +15,7 @@ Manage Keenable Live Monitors and query Keenable account, billing, search, and p
 terraform {
   required_providers {
     keenable = {
-      source  = "s04/keenable"
+      source  = "registry.opentofu.org/pankolabs/keenable"
       version = "~> 0.1"
     }
   }

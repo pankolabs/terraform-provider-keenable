@@ -1,7 +1,7 @@
 terraform {
   required_providers {
     keenable = {
-      source  = "s04/keenable"
+      source  = "registry.opentofu.org/pankolabs/keenable"
       version = "~> 0.1"
     }
   }

@@ -12,7 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/s04/terraform-provider-keenable/internal/client"
+	"github.com/pankolabs/terraform-provider-keenable/internal/client"
 )
 
 var (

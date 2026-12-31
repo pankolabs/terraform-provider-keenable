@@ -27,7 +27,7 @@ Set `KEENABLE_API_KEY` in the environment or pass `api_key` in the `provider "ke
 terraform {
   required_providers {
     keenable = {
-      source  = "s04/keenable"
+      source  = "registry.opentofu.org/pankolabs/keenable"
       version = "~> 0.1"
     }
   }
@@ -51,7 +51,7 @@ Create a `~/.terraformrc` (or `~/.tofurc` / `TF_CLI_CONFIG_FILE`):
 ```hcl
 provider_installation {
   dev_overrides {
-    "s04/keenable" = "/path/to/terraform-provider-keenable"
+    "registry.opentofu.org/pankolabs/keenable" = "/path/to/terraform-provider-keenable"
   }
   direct {}
 }
@@ -74,9 +74,7 @@ make sync-spec   # Refresh specs/openapi.json baseline from docs.keenable.ai
 
 ## Releasing
 
-Tagging `vX.Y.Z` triggers `.github/workflows/release.yml`, which runs GoReleaser v2 to cross-compile binaries, package `.zip` archives, attach `terraform-registry-manifest.json`, generate `SHA256SUMS`, and GPG-sign the checksums for the Terraform and OpenTofu Registries.
-
-Configure `GPG_PRIVATE_KEY` and `PASSPHRASE` as GitHub repository secrets before cutting a release tag.
+Push a `vX.Y.Z` tag to build a draft GitHub release with GoReleaser. Download the draft assets, verify the archives against the checksums and sign the checksum file locally with the provider release key. Upload the detached signature before publishing the release for the OpenTofu Registry.
 
 ## License
 
